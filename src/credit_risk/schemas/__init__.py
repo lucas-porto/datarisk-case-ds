@@ -1,0 +1,1 @@
+from credit_risk.schemas.application import FEATURE_NUM_COLS, FEATURE_CAT_COLS
