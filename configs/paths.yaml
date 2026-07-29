@@ -1,0 +1,5 @@
+project_root: .
+data_raw: data/raw
+data_processed: data/processed
+data_samples: data/samples
+artifacts: artifacts

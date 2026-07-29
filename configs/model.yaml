@@ -1,0 +1,26 @@
+target: FPD5
+fpd_mat_dias: 30
+feature_reference_date: data_decisao
+target_anchor_date: ancora_contrato
+calibracao: sigmoid
+n_folds_calib: 5
+split:
+  treino_max_year: 2021
+  valid_year: 2022
+  calib_year: 2023
+  teste_year: 2024
+# Janela do modelo-base oficial (notebook 01): sem early stopping
+train_dev_years: [2017, 2022]
+# HPs finais do 01 (grid + mediana de best_iteration_)
+n_estimators_final: 12
+lgbm_params:
+  colsample_bytree: 0.8
+  learning_rate: 0.03
+  max_depth: 4
+  min_child_samples: 300
+  num_leaves: 15
+  reg_alpha: 0.5
+  reg_lambda: 3.0
+  subsample: 0.8
+  subsample_freq: 1
+days_per_month: 30.0

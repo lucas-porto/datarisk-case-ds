@@ -1,0 +1,19 @@
+{
+  "cutoff": 0.007141843931269031,
+  "calibracao": "sigmoid",
+  "cenario": "max_aprovacao_com_bad_rate_aprovado_<=0.6pct",
+  "max_bad_rate_aprovados": 0.006,
+  "rejection_rate_target_2023": 0.2,
+  "valid_2022": {
+    "roc_auc": 0.692775524146388,
+    "pr_auc": 0.05203829774086563,
+    "ks": 0.28145311213639534,
+    "capture@10%": 0.3575418994413408
+  },
+  "teste_2024": {
+    "roc_auc": 0.6779020215982523,
+    "pr_auc": 0.0160065926759185,
+    "ks": 0.28497497931179927,
+    "capture@10%": 0.308411214953271
+  }
+}
