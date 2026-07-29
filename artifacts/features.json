@@ -67,6 +67,5 @@
     "tipo_contrato",
     "faixa_etaria",
     "periodo_solicitacao"
-  ],
-  "feature_reference_date": "data_decisao"
+  ]
 }

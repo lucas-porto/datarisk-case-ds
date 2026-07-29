@@ -89,4 +89,4 @@ Instruções oficiais do case: `Case Técnico DS.pdf`.
 ## Submissão
 
 Rodar `notebooks/02_pipeline_execution.ipynb` até o fim gera `artifacts/submissao_case.csv`
-(`id_cliente`, `proba_calibrada`, `rejected`, `approved`, `cutoff_score`).
+(`id_cliente`, `probabilidade_inadimplencia`), no formato exigido pelo case.

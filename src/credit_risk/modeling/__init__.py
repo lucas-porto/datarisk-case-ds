@@ -9,11 +9,6 @@ from credit_risk.modeling.train import (
     train_logreg,
     train_prevalence,
 )
-from credit_risk.modeling.pipeline import (
-    run_official_training,
-    sync_canonical_artifacts,
-    train_and_persist_from_existing,
-)
 
 __all__ = [
     "build_preprocessor",
@@ -28,7 +23,4 @@ __all__ = [
     "save_model",
     "load_model",
     "save_artifacts_bundle",
-    "run_official_training",
-    "sync_canonical_artifacts",
-    "train_and_persist_from_existing",
 ]

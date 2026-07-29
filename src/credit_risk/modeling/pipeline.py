@@ -12,7 +12,6 @@ from credit_risk.config import get_paths, load_config
 from credit_risk.data import clean_datasets, load_raw_tables, validate_raw_tables
 from credit_risk.data.load import COLUMN_DATE, COLUMN_OBJECT
 from credit_risk.features.builder import CAT_COLS, NUM_COLS, build_features
-from credit_risk.inference.batch import score_batch
 from credit_risk.modeling.calibration import fit_calibrators
 from credit_risk.modeling.metrics import metrics
 from credit_risk.modeling.persistence import load_json, load_model, save_artifacts_bundle, save_json
@@ -288,6 +287,8 @@ def run_official_training(
 
     submission_path: Path | None = None
     if write_submission:
+        from credit_risk.inference.batch import score_batch
+
         apps_sub = sub.copy()
         apps_sub["data_decisao"] = pd.to_datetime(apps_sub["data_solicitacao"])
         apps_sub["id_contrato"] = (
@@ -296,20 +297,13 @@ def run_official_training(
             + "_"
             + apps_sub["data_decisao"].dt.strftime("%Y%m%d")
         )
-        feat_sub = build_features(apps_sub, cad, emp, parc, ref_col="data_decisao")
+        feat_sub = build_features(apps_sub, cad, emp, perf, ref_col="data_decisao")
         scored_sub = score_batch(
             feat_sub, model=model, cutoff=cutoff, apply_policy=True
         )
-        out_cols = [
-            "id_cliente",
-            "proba_calibrada",
-            "rejected",
-            "approved",
-            "cutoff_score",
-        ]
         submissao_case = apps_sub[["id_cliente"]].merge(
-            scored_sub[out_cols], on="id_cliente", how="left"
-        )
+            scored_sub[["id_cliente", "proba_calibrada"]], on="id_cliente", how="left"
+        ).rename(columns={"proba_calibrada": "probabilidade_inadimplencia"})
         submission_path = paths.artifacts / "submissao_case.csv"
         submissao_case.to_csv(submission_path, index=False)
         saved["submission"] = submission_path

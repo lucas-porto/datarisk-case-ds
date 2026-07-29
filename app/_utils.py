@@ -9,10 +9,13 @@ import pandas as pd
 import streamlit as st
 
 from credit_risk.config import get_paths
-from credit_risk.features.builder import CAT_COLS, NUM_COLS
-from credit_risk.inference import score_batch, score_single
+from credit_risk.data import clean_datasets, load_raw_tables, validate_raw_tables
+from credit_risk.data.load import COLUMN_DATE, COLUMN_OBJECT
+from credit_risk.features.builder import CAT_COLS, NUM_COLS, build_features
+from credit_risk.inference import score_batch
 from credit_risk.modeling.persistence import load_json, load_model
 from credit_risk.policy.rules import load_policy_config
+from credit_risk.target.performance import prepare_parcelas_performance
 
 
 def log_console(msg: str) -> None:
@@ -54,13 +57,6 @@ def get_feature_schema() -> dict[str, Any]:
     return {"num_cols": list(NUM_COLS), "cat_cols": list(CAT_COLS)}
 
 
-def empty_feature_row(schema: dict[str, Any] | None = None) -> dict[str, Any]:
-    schema = schema or get_feature_schema()
-    row = {c: 0.0 for c in schema["num_cols"]}
-    row.update({c: "OUTROS" for c in schema["cat_cols"]})
-    return row
-
-
 def align_features_df(df: pd.DataFrame, schema: dict[str, Any] | None = None) -> pd.DataFrame:
     """Garante colunas do schema; faltantes → 0 / OUTROS."""
     schema = schema or get_feature_schema()
@@ -90,80 +86,68 @@ def run_score_batch(df: pd.DataFrame) -> pd.DataFrame:
     return scored
 
 
-def enrich_application_features(row: dict[str, Any]) -> dict[str, Any]:
-    """Atualiza flags/razões derivadas a partir dos campos do formulário.
+@st.cache_resource(show_spinner="Carregando bases históricas (cadastro, empréstimos, parcelas)…")
+def get_raw_context() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Carrega/limpa cadastral, empréstimos e performance de parcelas (1x por sessão).
 
-    Sem isso, mudar só valor_credito/renda deixa razao_* e is_* em 0/default
-    e a PD parece constante.
+    Mesma preparação usada no treino/submissão (notebook 02 / pipeline.py),
+    para que o scoring individual use a receita PIT real, não uma aproximação.
     """
-    out = dict(row)
-
-    def _f(key: str, default: float = 0.0) -> float:
-        try:
-            v = out.get(key, default)
-            return float(v) if v is not None and v != "" else default
-        except (TypeError, ValueError):
-            return default
-
-    credito = _f("valor_credito")
-    bem = _f("valor_bem")
-    parcela = _f("valor_parcela")
-    renda_ano = _f("renda_anual")
-    renda_mes = _f("renda_mes")
-
-    out["razao_credito_renda_ano"] = credito / renda_ano if renda_ano else 0.0
-    out["razao_credito_renda_mes"] = credito / renda_mes if renda_mes else 0.0
-    out["comprometimento_parcela"] = parcela / renda_mes if renda_mes else 0.0
-    out["prazo_implicito"] = credito / parcela if parcela else 0.0
-    out["razao_credito_bem"] = credito / bem if bem else 0.0
-    out["bem_nao_informado"] = 1.0 if bem <= 0 else 0.0
-    out["credito_acima_bem"] = 1.0 if bem > 0 and credito > bem else 0.0
-
-    tipo = str(out.get("tipo_contrato") or "OUTROS")
-    out["is_revolving"] = 1.0 if tipo == "Revolving loans" else 0.0
-    out["is_consumer"] = 1.0 if tipo == "Consumer loans" else 0.0
-    out["is_cash"] = 1.0 if tipo == "Cash loans" else 0.0
-
-    hora = _f("hora_solicitacao", 12.0)
-    if hora <= 5:
-        out["periodo_solicitacao"] = "madrugada"
-    elif hora <= 11:
-        out["periodo_solicitacao"] = "manha"
-    elif hora <= 17:
-        out["periodo_solicitacao"] = "tarde"
-    else:
-        out["periodo_solicitacao"] = "noite"
-
-    # Sem histórico de pagamento explícito → flag coerente com defaults
-    if "sem_historico_pagamento" not in out:
-        out["sem_historico_pagamento"] = 1.0
-        out["cliente_sem_historico"] = 1.0
-
-    return out
+    tables = load_raw_tables()
+    validate_raw_tables(tables)
+    cleaned = clean_datasets(tables, COLUMN_OBJECT, COLUMN_DATE)
+    cad = cleaned["cadastral"]
+    emp = cleaned["emprestimo"]
+    parc = cleaned["parcelas"]
+    perf = prepare_parcelas_performance(parc, keep_version="last")
+    return cad, emp, perf
 
 
-def run_score_single(row: dict[str, Any]) -> dict[str, Any]:
-    base = empty_feature_row()
-    base.update({k: v for k, v in row.items() if v is not None and v != ""})
-    base = enrich_application_features(base)
-    model = get_model()
-    cutoff = float(get_policy().get("cutoff"))
-    keys = (
-        "valor_credito",
-        "renda_mes",
-        "tipo_contrato",
-        "atraso_max_dias",
-        "sem_historico_pagamento",
-        "ja_atrasou_15",
-    )
-    snap = {k: base.get(k) for k in keys}
-    log_console(f"single start input={snap}")
-    result = score_single(base, model=model, cutoff=cutoff, apply_policy=True)
-    log_console(
-        f"single done pd={float(result['proba_calibrada']):.6f} "
-        f"rejected={bool(result['rejected'])} cutoff={float(result['cutoff_score']):.6f}"
-    )
-    return result
+def find_client(id_cliente: str) -> dict[str, Any] | None:
+    """Busca cadastro + resumo de histórico de um id_cliente existente nas bases."""
+    id_cliente = str(id_cliente).strip()
+    if not id_cliente:
+        return None
+    cad, emp, _ = get_raw_context()
+    row = cad.loc[cad["id_cliente"] == id_cliente]
+    if row.empty:
+        return None
+    info = row.iloc[0].to_dict()
+    hist = emp.loc[emp["id_cliente"] == id_cliente].sort_values("data_decisao")
+    info["n_contratos_historico"] = int(hist["id_contrato"].nunique())
+    info["ultimo_status"] = hist["status_contrato"].iloc[-1] if len(hist) else None
+    return info
+
+
+def build_live_feature_row(
+    id_cliente: str,
+    solicitacao: dict[str, Any],
+    cadastral_novo: dict[str, Any] | None = None,
+) -> pd.DataFrame:
+    """Monta 1 linha de features PIT via build_features — mesma receita do treino/submissão.
+
+    Se `id_cliente` existir nas bases, usa o histórico real de contratos/pagamentos.
+    Caso contrário, injeta um cadastro sintético (`cadastral_novo`) e o cliente é
+    tratado como sem histórico pelas próprias funções de feature engineering
+    (mesmo comportamento de um solicitante novo no mundo real).
+    """
+    cad, emp, perf = get_raw_context()
+    id_cliente = str(id_cliente).strip() or "NOVO_SIMULACAO"
+
+    if not (cad["id_cliente"] == id_cliente).any():
+        novo = {**(cadastral_novo or {}), "id_cliente": id_cliente}
+        cad = pd.concat([cad, pd.DataFrame([novo])], ignore_index=True)
+
+    agora = pd.Timestamp.now().normalize()
+    app_row = {
+        "id_cliente": id_cliente,
+        "id_contrato": f"SIM_{id_cliente}_{pd.Timestamp.now().strftime('%Y%m%d%H%M%S%f')}",
+        "data_decisao": agora,
+        "dia_semana_solicitacao": agora.day_name().upper(),
+        **solicitacao,
+    }
+    apps_df = pd.DataFrame([app_row])
+    return build_features(apps_df, cad, emp, perf, ref_col="data_decisao")
 
 
 RESULT_COLS = ["proba_calibrada", "rejected", "approved", "cutoff_score"]

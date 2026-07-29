@@ -8,7 +8,6 @@ import pandas as pd
 from credit_risk.modeling.persistence import load_model
 from credit_risk.modeling.preprocess import split_X_y
 from credit_risk.policy.rules import apply_cutoff, load_policy_config
-from credit_risk.schemas.application import FEATURE_CAT_COLS, FEATURE_NUM_COLS
 
 
 def score_batch(

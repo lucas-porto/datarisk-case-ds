@@ -78,9 +78,6 @@ def save_artifacts_bundle(
         "feature_schema": save_json(feature_schema, art / "feature_schema.json"),
         "policy": save_json(policy, art / "policy.json"),
     }
-    # aliases
-    save_json(feature_schema, art / "features.json")
-    save_json(policy, art / "politica_credito.json")
     if metrics is not None:
         out["metrics"] = save_json(metrics, art / "metrics.json")
     manifest = {

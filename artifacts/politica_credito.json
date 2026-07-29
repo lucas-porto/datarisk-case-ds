@@ -1,16 +1,11 @@
 {
-  "max_bad_rate_aprovados": 0.006,
-  "rejection_rates": [
-    0.05,
-    0.1,
-    0.15,
-    0.2,
-    0.25
-  ],
-  "min_capture_maus": 0.3,
-  "max_rejeicao_cap": 0.15,
+  "target": "FPD5",
+  "calibracao": "sigmoid",
   "cutoff": 0.007141843931269031,
   "cenario": "max_aprovacao_com_bad_rate_aprovado_<=0.6pct",
+  "max_bad_rate_aprovados": 0.006,
+  "approved_bad_rate_calib_2023": 0.005644171779141104,
   "rejection_rate_target_2023": 0.2,
-  "target": "FPD5"
+  "feature_reference_date": "data_decisao",
+  "target_anchor_date": "ancora_contrato"
 }
