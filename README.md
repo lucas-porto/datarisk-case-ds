@@ -34,24 +34,26 @@ Requer Python ≥ 3.11.
 
 ## Comandos
 
-```bash
-make install   # uv sync
-make test      # uv run pytest -q
-make train     # retreina receita oficial + artefatos + submissão
-make sync      # só aliases: model.joblib / policy.json / feature_schema.json
-make rebundle  # regrava bundle sem retreinar (modelo já existente)
-make validate  # smoke: sync + load_model()
-```
+> ```bash
+> make install   # uv sync
+> make test      # uv run pytest -q
+> make train     # retreina receita oficial + artefatos + submissão
+> make sync      # só aliases: model.joblib / policy.json / feature_schema.json
+> make rebundle  # regrava bundle sem retreinar (modelo já existente)
+> make validate  # smoke: sync + load_model()
+> ```
 
 Alternativa para quem não tem o `make` instalado, use os equivalentes `uv`:
 
-```bash
-uv sync
-uv run pytest -q
-uv run python -m credit_risk.cli train
-uv run python -m credit_risk.cli sync
-uv run python -m credit_risk.cli rebundle
-```
+> ```bash
+> uv sync
+> uv run pytest -q
+> uv run python -m credit_risk.cli train
+> uv run python -m credit_risk.cli sync
+> uv run python -m credit_risk.cli rebundle
+> ```
+
+
 
 ## Fluxo
 
@@ -61,6 +63,8 @@ uv run python -m credit_risk.cli rebundle
 4. **Política**: cutoff absoluto gravado em `policy.json` / `configs/policy.yaml`
 5. **Submissão**: gerada no notebook 02 / CLI train → `artifacts/submissao_case.csv`
 6. **Validação**: `03_pipeline_validation.ipynb` carrega artefatos e roda `score_batch`
+
+
 
 ## App Streamlit
 
