@@ -1,6 +1,6 @@
 {
   "target": "FPD5",
-  "gerado_em": "2026-07-29T16:04:48",
+  "gerado_em": "2026-07-30T10:42:27",
   "notebook": "notebooks/02_pipeline_execution.ipynb",
   "versao_codigo": "credit_risk-v1",
   "modelo": "lgbm",
@@ -15,7 +15,7 @@
     2022
   ],
   "feature_reference_date": "data_decisao",
-  "fonte": "02_pipeline_execution",
+  "fonte": "run_official_training",
   "metricas": {
     "cutoff": 0.007141843931269031,
     "calibracao": "sigmoid",
@@ -27,6 +27,12 @@
       "pr_auc": 0.05203829774086563,
       "ks": 0.28145311213639534,
       "capture@10%": 0.3575418994413408
+    },
+    "calib_2023": {
+      "roc_auc": 0.6240054601350283,
+      "pr_auc": 0.01645873129380404,
+      "ks": 0.19082851242319676,
+      "capture@10%": 0.24324324324324326
     },
     "teste_2024": {
       "roc_auc": 0.6779020215982523,

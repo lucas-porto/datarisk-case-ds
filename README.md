@@ -12,13 +12,17 @@ A lógica de modelagem está no pacote instalável `src/credit_risk/`. O noteboo
 > uv sync
 > ```
 
-Requer Python ≥ 3.11.
+Requer Python ≥ 3.11. 
+
+Dependências travadas em `uv.lock`. Para quem não usa `uv`, foi criado um
+`requirements.txt` equivalente com `uv export --format requirements-txt --no-hashes -o requirements.txt`
+e instale com `pip install -r requirements.txt`.
 
 ## Estrutura
 
 > ```
 > configs/           # model.yaml, features.yaml, policy.yaml, paths.yaml
-> data/raw/          # parquets + dicionario_dados.csv
+> data/raw/          # dicionario_dados.csv (parquets: ver seção "Bases de Dados")
 > data/processed/    # intermediários (não versionados)
 > artifacts/         # model.joblib, policy.json, feature_schema.json, metrics.json
 > src/credit_risk/   # data, target, features, modeling, policy, inference
@@ -75,20 +79,36 @@ Alternativa para quem não tem o `make` instalado, use os equivalentes `uv`:
 
 Páginas em `app/pages/`:
 
-1. **Scoring** — upload CSV de features ou formulário de 1 cliente (`score_batch` / `score_single`)
+1. **Scoring** — upload CSV de features, ou busca de `id_cliente` (histórico real via `build_features`) / cliente novo (sem histórico)
 2. **Métricas** — ROC, PR-AUC, KS, capture e política a partir de `artifacts/`
 3. **Pipeline** — narrativa do fluxo produtizado (notebooks 01→02→03)
 
 O app **não retreina**; usa `model.joblib` e o cutoff em `configs/policy.yaml` / artefatos.
 
+A aba "Cliente individual" da página Scoring busca o cliente em `data/raw/` (cadastral,
+histórico de empréstimos e parcelas) para montar as features PIT reais — por isso o app
+também depende dos parquets estarem presentes (ver "Bases de Dados"), não só dos artefatos.
+
 ## Bases de Dados
 
-Em `data/raw/`:
+⚠️ **As bases de dados não estão incluídas nesta entrega** (conforme instrução do case).
 
-- `base_cadastral.parquet`, `historico_emprestimos.parquet`, `historico_parcelas.parquet`, `base_submissao.parquet`
-- `dicionario_dados.csv`
+Para reproduzir o pipeline do zero, copie os 4 arquivos originais do case para `data/raw/`,
+mantendo os nomes exatamente como abaixo (o código lê por esses nomes):
 
-Instruções oficiais do case: `Case Técnico DS.pdf`.
+> ```
+> data/raw/
+>   base_cadastral.parquet
+>   base_submissao.parquet
+>   historico_emprestimos.parquet
+>   historico_parcelas.parquet
+>   dicionario_dados.csv      
+> ```
+
+Com os 4 parquets em `data/raw/`, rode `make install && make train` (ou os equivalentes `uv`
+na seção Comandos) para gerar `data/processed/`, `artifacts/` e `artifacts/submissao_case.csv`
+do zero. Sem esses arquivos, `make train` falha na etapa de carregamento (`load_raw_tables`).
+
 
 ## Submissão
 
